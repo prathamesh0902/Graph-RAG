@@ -1,10 +1,9 @@
-Overview/data_store/
 ragenv/
 .env
 
 # Persistent stores (generated at runtime)
 Simple_RAG/rag_store/
-graph_store/
+Graph_RAG/graph_store/
 eval_store/
 
 # Python

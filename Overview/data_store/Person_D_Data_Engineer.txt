@@ -1,0 +1,27 @@
+William Harris, London
+
+Resume::
+
+Company: Northstar Insights
+Joining Date: 2022-05-01
+Leaving Date: 2023-10-31
+Role: Data Analyst
+- Extracted, cleaned, and analysed business datasets using SQL, Python, and Excel, supporting recurring reporting needs and ad hoc investigations.
+- Developed dashboards and visual reports in Tableau and Power BI to track key metrics, identify trends, and communicate findings to business stakeholders.
+- Gathered reporting requirements, documented data definitions, and worked with business teams to validate results and improve data quality.
+
+Company: Enterprise Data Solutions
+Joining Date: 2023-11-01
+Leaving Date: 2025-04-30
+Role: Data Engineer
+- Developed and maintained data pipelines using Python and PySpark, converting source-system data into structured, reusable datasets for analytics and reporting.
+- Implemented data validation, transformation logic, and pipeline monitoring to improve consistency and reliability of scheduled data processing.
+- Collaborated with analysts and business stakeholders to understand data requirements, troubleshoot issues, and support the transition from reporting needs to scalable data workflows.
+
+Company: CloudWorks Engineering
+Joining Date: 2025-05-01
+Leaving Date: Present
+Role: Senior Data Engineer
+- Built scalable processing workflows using PySpark and cloud-based data tools, supporting larger datasets and more complex transformation requirements.
+- Tuned data pipelines and SQL operations, introduced operational checks, and documented workflow dependencies to improve maintainability and execution reliability.
+- Partnered with analytics, engineering, and business teams to prioritize data platform improvements and deliver trusted datasets for dashboards and analytical applications.

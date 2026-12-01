@@ -9,6 +9,7 @@ Modes:
 """
 
 import os
+import tempfile
 import streamlit as st
 from pathlib import Path
 from dotenv import load_dotenv
@@ -114,7 +115,8 @@ def init_state():
         "active_sources": [],
         "query_mode":     "hybrid",
         "api_key":        os.getenv("OPENAI_API_KEY", "") or os.getenv("GROQ_API_KEY", ""),
-        "provider":       "openai",
+        "groq_model":     os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile"),
+        "provider":       "groq",
     }
     for k, v in defaults.items():
         if k not in st.session_state:
@@ -125,14 +127,14 @@ init_state()
 
 # ─── LLM helpers ──────────────────────────────────────────────────────────────
 
-def make_llm_fn(provider: str, api_key: str):
+def make_llm_fn(provider: str, api_key: str, llm_model: str = None):
     """Return a simple llm_fn(prompt) -> str for use during ingestion (summaries)."""
     def llm_fn(prompt: str) -> str:
         if provider == "groq":
             from groq import Groq
             client = Groq(api_key=api_key)
             resp   = client.chat.completions.create(
-                model="llama-3.3-70b-versatile",
+                model= llm_model,
                 messages=[{"role": "user", "content": prompt}],
                 max_tokens=256,
                 temperature=0.3,
@@ -151,7 +153,7 @@ def make_llm_fn(provider: str, api_key: str):
     return llm_fn
 
 
-def call_llm(messages: list, context: str, mode: str, provider: str, api_key: str) -> str:
+def call_llm(messages: list, context: str, mode: str, provider: str, api_key: str, llm_model: str = None) -> str:
     active_sources = st.session_state.get("active_sources", [])
     source_list    = ", ".join(active_sources) if active_sources else "unknown"
 
@@ -184,7 +186,7 @@ RETRIEVED CONTEXT (Knowledge Graph enhanced):
         from groq import Groq
         client = Groq(api_key=api_key)
         resp   = client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
+            model=llm_model,
             messages=[{"role": "system", "content": system_prompt}] + full_messages,
             max_tokens=1024,
             temperature=0.3,
@@ -268,19 +270,30 @@ with st.sidebar:
 
             llm_fn = None
             if generate_summaries_on_ingest and st.session_state.api_key:
-                llm_fn = make_llm_fn(st.session_state.provider, st.session_state.api_key)
+                llm_fn = make_llm_fn(st.session_state.provider, st.session_state.api_key, st.session_state.groq_model)
 
             progress = st.progress(0, text="Starting…")
             for i, uf in enumerate(pending):
                 progress.progress(i / len(pending), text=f"Processing: {uf.name}")
-                tmp_path = Path(f"/tmp/{uf.name}")
-                tmp_path.write_bytes(uf.getvalue())
+                # Portable temporary file handling for Windows and Linux.
                 try:
+                    suffix = Path(uf.name).suffix.lower()
+                    with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+                        tmp.write(uf.getvalue())
+                        tmp_path = Path(tmp.name)
                     stats = st.session_state.rag.ingest(str(tmp_path), llm_fn=llm_fn)
+                    # Replace the temporary basename with the uploaded filename stem.
+                    if stats.get("source") != Path(uf.name).stem:
+                        st.warning(f"Source name was processed as {stats.get('source')}; uploaded name: {Path(uf.name).stem}")
                     st.session_state.ingest_stats_list.append(stats)
                 except Exception as e:
                     st.error(f"❌ Error processing {uf.name}: {e}")
                     st.exception(e)
+                finally:
+                    try:
+                        tmp_path.unlink(missing_ok=True)
+                    except Exception:
+                        pass
 
             progress.progress(1.0, text="Done!")
             st.session_state.ingested       = True
@@ -299,7 +312,7 @@ with st.sidebar:
                     st.error("API key required to generate summaries.")
                 else:
                     with st.spinner("Generating community summaries with LLM..."):
-                        llm_fn = make_llm_fn(st.session_state.provider, st.session_state.api_key)
+                        llm_fn = make_llm_fn(st.session_state.provider, st.session_state.api_key, st.session_state.groq_model)
                         rag.generate_summaries(llm_fn)
                     st.success("✅ Summaries generated!")
                     st.rerun()
@@ -480,7 +493,8 @@ else:
                                 context,
                                 actual_mode,
                                 st.session_state.provider,
-                                st.session_state.api_key
+                                st.session_state.api_key,
+                                st.session_state.groq_model
                             )
 
                         st.markdown(answer)

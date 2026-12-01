@@ -1,0 +1,19 @@
+Oliver Bennett, New York
+
+Resume::
+
+Company: Meridian Retail Analytics
+Joining Date: 2022-06-01
+Leaving Date: 2023-11-30
+Role: Junior Data Analyst
+- Queried, cleaned, and reconciled customer, sales, and inventory datasets using SQL and Excel, documenting discrepancies and supporting recurring business reports.
+- Prepared KPI summaries and basic visualizations to help commercial teams understand sales performance, customer activity, and operational trends.
+- Worked with stakeholders to clarify reporting requests, validate figures against source systems, and maintain consistent definitions for frequently used metrics.
+
+Company: Northstar Insights
+Joining Date: 2023-12-01
+Leaving Date: Present
+Role: Data Analyst
+- Designed and maintained interactive Tableau dashboards for regional sales, customer retention, product performance, and operational monitoring.
+- Automated recurring data preparation and reporting tasks using SQL and Python, reducing manual effort and improving consistency across reporting cycles.
+- Presented findings to business stakeholders, investigated unexpected changes in metrics, and translated analytical observations into practical recommendations.

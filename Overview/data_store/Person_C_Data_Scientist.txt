@@ -1,0 +1,27 @@
+James Carter, London
+
+Resume::
+
+Company: InsightWorks
+Joining Date: 2021-03-01
+Leaving Date: 2022-08-31
+Role: Data Analyst
+- Conducted exploratory data analysis using Python, SQL, and visualization tools to investigate customer behaviour, operational performance, and business trends.
+- Prepared analytical datasets, engineered basic features, and documented assumptions and limitations to support downstream modelling and reporting.
+- Communicated findings through dashboards and presentations, helping stakeholders evaluate opportunities and identify areas requiring further analysis.
+
+Company: Predictive Labs
+Joining Date: 2022-09-01
+Leaving Date: 2024-02-29
+Role: Data Scientist
+- Developed classification and regression models using Scikit-learn and gradient-boosting algorithms to address forecasting and prediction use cases.
+- Evaluated model performance using cross-validation, suitable performance metrics, and error analysis, comparing model results against baseline approaches.
+- Collaborated with business and technical teams to refine features, interpret model outputs, and assess whether modelling results supported business objectives.
+
+Company: Applied AI Solutions
+Joining Date: 2024-03-01
+Leaving Date: Present
+Role: Senior Data Scientist
+- Designed experiments and analytical workflows to assess model robustness, feature contribution, and performance across different data segments.
+- Developed reusable model training and evaluation components, documenting assumptions, results, and potential limitations for deployment teams.
+- Worked with engineers and stakeholders to operationalize analytical solutions, monitor model behaviour, and incorporate feedback into iterative improvements.

@@ -1,0 +1,19 @@
+Charlotte Wilson, Chicago
+
+Resume::
+
+Company: Vertex Cloud Services
+Joining Date: 2022-07-01
+Leaving Date: 2024-06-30
+Role: Senior Data Engineer
+- Built scalable data processing pipelines using PySpark and distributed computing techniques to transform large datasets efficiently.
+- Orchestrated cloud data workflows, monitored scheduled jobs, and improved pipeline reliability through error handling and operational alerts.
+- Optimized transformation logic and data storage patterns to improve performance, maintainability, and resource utilization.
+
+Company: Predictive Labs
+Joining Date: 2024-07-01
+Leaving Date: Present
+Role: Data Platform Lead
+- Coordinated development of reusable ingestion and transformation frameworks, aligning engineering standards with analytics and platform requirements.
+- Reviewed pipeline design, data access patterns, and production monitoring practices while mentoring engineers on maintainable implementations.
+- Partnered with architecture and business teams to prioritize platform enhancements and support dependable data delivery across projects.

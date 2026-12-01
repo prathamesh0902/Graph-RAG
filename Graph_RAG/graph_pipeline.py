@@ -82,6 +82,28 @@ def parse_srt(file_path: str) -> List[SRTBlock]:
     return blocks
 
 
+def parse_txt(file_path: str) -> List[SRTBlock]:
+    """Parse plain text into pseudo transcript blocks without timestamps."""
+    content = Path(file_path).read_text(encoding="utf-8", errors="replace")
+    paragraphs = [re.sub(r"\s+", " ", p).strip() for p in re.split(r"\n\s*\n", content)]
+    paragraphs = [p for p in paragraphs if len(p) >= 3]
+    if not paragraphs:
+        # Also handle text files with no blank-line paragraph boundaries.
+        paragraphs = [re.sub(r"\s+", " ", content).strip()] if content.strip() else []
+    return [SRTBlock(index=i + 1, start_time="N/A", end_time="N/A", text=p)
+            for i, p in enumerate(paragraphs)]
+
+
+def parse_transcript(file_path: str) -> List[SRTBlock]:
+    """Select parser by extension; supports SRT and plain TXT."""
+    ext = Path(file_path).suffix.lower()
+    if ext == ".srt":
+        return parse_srt(file_path)
+    if ext == ".txt":
+        return parse_txt(file_path)
+    raise ValueError(f"Unsupported transcript format: {ext}. Use .srt or .txt")
+
+
 def clean_srt_blocks(blocks: List[SRTBlock]) -> List[SRTBlock]:
     patterns = [r"\(Transcribed by.*?\)", r"\[.*?\]", r"♪.*?♪", r"<[^>]+>"]
     cleaned  = []
@@ -168,6 +190,9 @@ def chunk_segments(segments: list, chunk_size=500, overlap=80, source_name="podc
             ow.insert(0, words[k])
             ot = count_tokens(" ".join(ow))
             k -= 1
+        # If this window reached the end, do not emit redundant overlap-only chunks.
+        if j >= len(words):
+            break
         i += max(1, j - i - len(ow))
     return chunks
 
@@ -266,11 +291,13 @@ class BM25Index:
         self.chunks: List[TextChunk] = []
 
     def build(self, chunks: List[TextChunk]):
-        if not chunks:
-            return
         from rank_bm25 import BM25Okapi
-        self.chunks   = list(chunks)
-        self.bm25     = BM25Okapi([self._tok(c.text) for c in self.chunks])
+        self.chunks = list(chunks or [])
+        self.bm25 = BM25Okapi([self._tok(c.text) for c in self.chunks]) if self.chunks else None
+        if self.chunks:
+            print(f"BM25 index built over {len(self.chunks)} chunks.")
+        else:
+            print("⚠️ BM25 index cleared: no chunks available.")
 
     def _tok(self, text: str) -> List[str]:
         return re.sub(r"[^\w\s]", " ", text.lower()).split()
@@ -422,20 +449,40 @@ class GraphRAG:
         chunks_path = self.persist_dir / f"{self._hash(source_name)}_chunks.json"
         stats: dict = {"source": source_name}
 
+        source_chunks = []
         if chunks_path.exists():
             print(f"📦 Loading cached chunks for: {source_name}")
-            source_chunks = self._load_source_chunks(chunks_path)
-            stats["cached"] = True
-        else:
-            print(f"⚙️  Processing: {source_name}")
-            blocks = parse_srt(file_path)
-            stats["raw_blocks"]   = len(blocks)
+            try:
+                source_chunks = self._load_source_chunks(chunks_path)
+            except Exception as cache_error:
+                print(f"⚠️ Invalid chunk cache ({cache_error}); reprocessing source.")
+                source_chunks = []
+            if source_chunks:
+                stats["cached"] = True
+            else:
+                print(f"⚠️ Empty chunk cache for {source_name}; rebuilding from transcript.")
+                try:
+                    chunks_path.unlink()
+                except OSError:
+                    pass
+
+        if not source_chunks:
+            print(f"⚙️ Processing: {source_name}")
+            blocks = parse_transcript(file_path)
+            stats["raw_blocks"] = len(blocks)
             blocks = clean_srt_blocks(blocks)
             stats["clean_blocks"] = len(blocks)
             segments = reconstruct_full_text(blocks)
-            stats["segments"]     = len(segments)
+            # Plain text blocks do not have sentence punctuation reliably; preserve
+            # each paragraph as a segment when the SRT reconstruction is empty.
+            if not segments and blocks:
+                segments = [{"text": b.text, "start_time": b.start_time, "end_time": b.end_time}
+                            for b in blocks if b.text.strip()]
+            stats["segments"] = len(segments)
             source_chunks = chunk_segments(segments, self.chunk_size, self.overlap, source_name)
             stats["cached"] = False
+            if not source_chunks:
+                raise ValueError(f"No chunks created from {source_name}. Check transcript contents and format.")
             self._save_source_chunks(source_chunks, chunks_path)
             self.vector_store.index_chunks(source_chunks, self._hash(source_name))
 
@@ -562,6 +609,9 @@ class GraphRAG:
 
     def generate_summaries(self, llm_fn: Callable, force: bool = False):
         """Generate a 2-3 sentence LLM summary for each community."""
+        if not self._communities:
+            print("⚠️ No communities exist; skipping summary generation.")
+            return 0
         chunk_lookup = self._make_chunk_lookup()
         generated    = 0
 
